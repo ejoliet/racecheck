@@ -1,0 +1,16 @@
+<section id="lab" aria-label="Deployment queue replay">
+<div class="eyebrow">Try the same three builds</div>
+<p class="intro">The pushes arrive A, B, C. The builds finish A, C, B.</p>
+<div class="switch" role="group" aria-label="Queue policy">
+<button data-policy="single" aria-pressed="true">One waiting</button>
+<button data-policy="max" aria-pressed="false">Longer queue</button>
+<button data-policy="guarded-max" aria-pressed="false">Queue + guard</button>
+</div>
+<div class="board" aria-live="polite">
+<div><span>Running</span><b id="running">A</b></div>
+<div><span>Waiting</span><b id="waiting">B</b></div>
+<div><span>Published</span><b id="published">—</b></div>
+</div>
+<div id="message" aria-live="polite">B replaces C in the only waiting slot. C is canceled.</div>
+<div class="controls"><button id="back" aria-label="Previous event">←</button><input aria-label="Event number" type="range" min="0" max="5" value="3" id="seek"><button id="next" aria-label="Next event">→</button><output id="count">3 / 5</output></div>
+</section>

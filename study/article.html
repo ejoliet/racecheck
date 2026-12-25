@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>@@TITLE@@</title>
+<style>
+:root{--ink:#18252e;--muted:#52636e;--line:#d6dedc;--accent:#006559;--paper:#fffeFA;--wash:#f1f4ef;--sans:system-ui,-apple-system,BlinkMacSystemFont,sans-serif;--mono:ui-monospace,'SFMono-Regular',Consolas,monospace}
+*{box-sizing:border-box}
+body{color:var(--ink);background:var(--paper);font:20px/1.6 Georgia,'Times New Roman',serif;margin:0}
+main{max-width:740px;width:calc(100% - 40px);margin:0 auto;padding:38px 0 68px}
+header,footer{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;font:14px var(--sans);color:var(--muted);border-top:2px solid var(--ink);padding:15px 0}
+header b{color:var(--ink);letter-spacing:-.015em}
+h1{font:700 clamp(37px,5.5vw,60px)/1.07 Georgia,serif;letter-spacing:-.043em;margin:28px 0 14px;text-wrap:balance}
+.meta{font:14px/1.55 var(--sans);color:var(--muted);margin:20px 0 36px}
+h2{margin:1.8em 0 .5em;line-height:1.14;font-size:1.55em;letter-spacing:-.027em;text-wrap:balance}
+a{color:var(--accent);text-underline-offset:.15em;text-decoration-thickness:1px}
+a:hover{text-decoration-thickness:2px}
+p{margin:0 0 1.1em}
+code{font: .82em/1.5 var(--mono);background:#e9efea;padding:1px 4px;border-radius:3px;overflow-wrap:anywhere}
+pre{padding:18px 22px;background:#172b32;color:#edfaf3;border-radius:5px;overflow:auto;line-height:1.4;margin:24px 0}
+pre code{font-size:15px;white-space:pre;background:none;padding:0}
+.tablewrap{overflow-x:auto;margin:24px 0 22px}
+table{font:15px/1.45 var(--sans);width:100%;border-collapse:collapse;text-align:left;font-variant-numeric:tabular-nums}
+th,td{padding:11px 9px;border-bottom:1px solid var(--line)}
+th{border-top:1px solid var(--ink);color:var(--muted);font-size:13px}
+td:first-child,th:first-child{padding-left:1px}
+tr:last-child td{border-bottom-color:var(--ink)}
+#lab{margin:1.8em 0;padding:25px;background:#eef4ef;border:1px solid #c7d8d0;border-radius:8px;font:16px/1.5 var(--sans)}
+.eyebrow{font:700 12px var(--mono);color:var(--accent);text-transform:uppercase;letter-spacing:.08em}
+.intro{margin:.5em 0 1em}
+button,input,summary{cursor:pointer}
+button{border:1px solid #b3c7bf;color:var(--ink);background:var(--paper);border-radius:5px;padding:9px 14px;font:600 14px var(--sans)}
+button[aria-pressed=true]{color:white;background:var(--accent);border-color:var(--accent)}
+button:disabled{opacity:.45;cursor:default}
+.switch,.controls{display:flex;align-items:center;gap:7px}
+.switch button{flex:1;min-height:42px}
+.board{display:grid;grid-template-columns:repeat(3,1fr);margin:22px 0 12px;padding:14px 0;border-block:1px solid #bfcec5}
+.board div{text-align:center}
+.board div+div{border-left:1px solid #bfcec5}
+.board b{display:block;font:600 32px/1.35 var(--mono);margin-top:4px}
+.board span,.muted{font:14px/1.5 var(--sans);color:var(--muted)}
+#published{color:var(--accent)}
+#message{min-height:3.35em;font-weight:520}
+input{width:100%;min-width:50px;accent-color:var(--accent)}
+.controls button{font-size:19px;min-width:44px}
+output{white-space:nowrap;font:14px var(--mono);margin-left:5px}
+aside{font:15px/1.5 var(--sans);margin:60px 0 45px;border-top:2px solid var(--ink);padding-top:24px}
+aside h2{margin:.5em 0}
+details{border-bottom:1px solid var(--line);padding:12px 0}
+summary{display:grid;grid-template-columns:4em 1fr auto;align-items:center;gap:12px}
+summary::-webkit-details-marker{display:none}
+summary span{font:12px var(--mono);color:var(--accent)}
+summary b{overflow-wrap:anywhere}
+summary b:before{content:'＋ ';color:var(--accent)}
+details[open] b:before{content:'− '}
+summary small{color:var(--muted);font-size:13px}
+details p{margin:13px 0 0}
+@media(max-width:560px){main{padding-top:15px;width:calc(100% - 32px)}body{font-size:18px}th,td{padding:9px 4px;font-size:13px}th{font-size:12px}#lab{padding:15px}.switch button{padding:6px 4px;font-size:12px}.board span{font-size:12px}summary{grid-template-columns:3em 1fr;gap:4px 8px}summary small{grid-column:2}pre{padding:13px}pre code{font-size:13px}.meta{margin-bottom:25px}#message{min-height:4.6em}}
+@media print{#lab,header,footer{display:none}body{font-size:12pt}main{max-width:100%;padding:0}pre{color:var(--ink);white-space:pre-wrap}pre code{white-space:pre-wrap}h2{break-after:avoid}table,details{break-inside:avoid}}
+</style></head>
+<body><main>
+<header><b>Emmanuel Joliet</b><a href="#evidence">Review the 25 matches ↓</a></header>
+<h1>@@TITLE@@</h1>
+<div class="meta">December 25, 2026 &nbsp; · &nbsp; RaceCheck &nbsp; · &nbsp; Blood 0.0.23</div>
+<article>@@BODY@@</article>
+<aside id="evidence"><div class="eyebrow">Evidence</div><h2>25 workflows I checked</h2>
+<p>Each link opens the archived revision on GitHub. The status compares the same job and action at the same path on December 25, keeping the original branch filter. A match describes a configuration. It says nothing about deployment history.</p>
+@@EVIDENCE@@</aside>
+<footer>Emmanuel Joliet <a href="#">Back to the top ↑</a></footer>
+</main>
+<script>
+const frames=@@FRAMES@@;
+const el=id=>document.getElementById(id);
+let mode='single',step=3;
+function render(){
+ const seq=frames[mode];step=Math.min(step,seq.length-1);
+ const frame=seq[step];
+ ['running','waiting','published','message'].forEach((id,i)=>el(id).textContent=frame[i]);
+ el('count').textContent=step+' / '+(seq.length-1);
+ el('seek').max=seq.length-1;el('seek').value=step;
+ el('back').disabled=step===0;el('next').disabled=step===seq.length-1;
+ document.querySelectorAll('[data-policy]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.policy===mode));
+}
+document.querySelectorAll('[data-policy]').forEach(b=>b.onclick=()=>{const end=step===frames[mode].length-1;mode=b.dataset.policy;if(end)step=frames[mode].length-1;render()});
+el('back').onclick=()=>{step--;render()};el('next').onclick=()=>{step++;render()};
+el('seek').oninput=e=>{step=Number(e.target.value);render()};render();
+</script></body></html>

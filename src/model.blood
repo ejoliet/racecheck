@@ -1,0 +1,131 @@
+namespace racecheck
+
+// A, B and C were pushed in that order. All three builds are underway.
+// Each bit names one build (1, 2, 4). A serial gate has at most one
+// running job and two waiting. The parallel case can have three writers.
+@derive(Copy, Eq, Hash)
+priv struct State {
+    building: u64 = 7
+    running: u64 = 0
+    head: u64 = 0
+    tail: u64 = 0
+    live: u64 = 0
+    lost_c: bool = false
+}
+
+@derive(Copy)
+priv struct Event {
+    bit: u64
+    ready: bool
+}
+
+@derive(Copy, Eq)
+priv enum Gate { Parallel, Single, Max, Cancel }
+
+@derive(Copy)
+priv struct Schedule {
+    gate: Gate
+    monotone: bool = false
+}
+
+priv fn terminal(s: State) -> bool {
+    s.building == 0 && s.running == 0
+}
+
+priv fn enabled(s: State, mut out: Vec<Event>) {
+    let ids: Vec<u64> = [1, 2, 4]
+    for bit in ids {
+        if (s.building & bit) != 0 { out.push(Event { bit, ready: true }) }
+        if (s.running & bit) != 0 { out.push(Event { bit, ready: false }) }
+    }
+}
+
+priv fn advance(m: Schedule, s: State, a: Event) -> State {
+    let n = s
+    if a.ready {
+        n.building -= a.bit
+        if m.gate == .Parallel || n.running == 0 {
+            n.running += a.bit
+        } else if m.gate == .Cancel {
+            // Ideal cancellation, before the displaced writer has side effects.
+            if n.running == 4 { n.lost_c = true }
+            n.running = a.bit
+        } else if m.gate == .Max && n.head != 0 {
+            n.tail = a.bit
+        } else {
+            if n.head == 4 { n.lost_c = true }
+            n.head = a.bit
+        }
+    } else {
+        if !m.monotone || n.live < a.bit { n.live = a.bit }
+        n.running = n.running - a.bit + n.head
+        n.head = n.tail
+        n.tail = 0
+    }
+    n
+}
+
+impl verify.Model<State, Event> for Schedule {
+    fn init(_m: Self, mut out: Vec<State>) { out.push(State {}) }
+    fn actions(_m: Self, s: State, mut out: Vec<Event>) { enabled(s, mut out) }
+    fn step(m: Self, s: State, a: Event) -> Option<State> {
+        .Some(advance(m, s, a))
+    }
+    fn check(_m: Self, s: State, mut broken: Vec<verify.FailureId>) {
+        if terminal(s) && s.live != 4 {
+            broken.push(verify.FailureId.invariant("final", .Custom("newest build is absent")))
+        }
+    }
+}
+
+@derive(std.Json)
+priv struct Report {
+    policy: str
+    verdict: str = "unknown"
+    trace: Vec<str> = []
+    schedules: u64 = 0
+    stale: u64 = 0
+    canceled_newest: u64 = 0
+}
+
+// Count histories without merging identical states, unlike graph exploration.
+priv fn count_paths(m: Schedule, s: State, mut report: Report) {
+    if terminal(s) {
+        report.schedules += 1
+        if s.live != 4 { report.stale += 1 }
+        if s.lost_c { report.canceled_newest += 1 }
+        return
+    }
+    let options: Vec<Event> = []
+    enabled(s, mut options)
+    for a in options { count_paths(m, advance(m, s, a), mut report) }
+}
+
+priv fn solve(policy: str) -> Report {
+    let result = Report { policy: policy.clone() }
+    let gate: Gate = match policy {
+        "parallel" => .Parallel
+        "single" => .Single
+        "max" => .Max
+        "cancel" => .Cancel
+        "guarded-max" => .Max
+        _ => { return result }
+    }
+    let m = Schedule { gate, monotone: policy == "guarded-max" }
+    let spec = verify.spec<Schedule, State, Event>(m)
+    let graph = spec.try_explore(.{ name: "deployment" })
+    if graph.verdict is .Violated { witness, .. } {
+        if witness is .Trace { steps, .. } {
+            result.verdict = "counterexample"
+            for a in steps {
+                let id = if a.bit == 1 { "A" } else if a.bit == 2 { "B" } else { "C" }
+                let op = if a.ready { "ready" } else { "finish" }
+                result.trace.push("$op $id")
+            }
+        }
+    } else if graph.verdict is .Proved { .. } {
+        result.verdict = "proved-in-model"
+    }
+    count_paths(m, State {}, mut result)
+    result
+}

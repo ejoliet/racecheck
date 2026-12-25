@@ -1,0 +1,26 @@
+repo	evidence	limit
+d3/d3	The main job uploads a VitePress build from docs/.vitepress/dist and deploys it to Pages.	A second checkout supplies additional input. The Pages service decides acceptance.
+rust-lang/rustlings	A build uploads website/public. A separate deploy job waits on that build.	The path filter includes the literal website and the workflow file. Only qualifying pushes count.
+mozilla/pdf.js	A build uploads website.tar as github-pages. The deploy job needs that build.	No service-side ordering behavior is inferred.
+helix-editor/helix	The unguarded mdBook step publishes to a directory based on the ref basename. Master pushes share that directory.	Another publication step is tag-only and was excluded.
+khoj-ai/khoj	Master pushes build documentation/build and upload it as the Pages artifact.	Environment settings and provider behavior are outside the file.
+microsoft/graphrag	The main job builds a MkDocs site and publishes site to gh-pages with cleaning enabled.	The action may reject a conflicting branch update.
+microsoft/wsl	The documentation job builds doc/site and deploys a Pages artifact.	Both main and master are listed. The sample tests master only.
+fingerprintjs/fingerprintjs	The master job publishes playground/dist to gh-pages with single-commit enabled.	Branch history and action conflict handling are not modeled.
+elixir-lang/elixir	The upload job waits for build and sign and uses builds-hex-pm. Some output names include the ref.	The release environment, prerequisite matrices and configuration checks can prevent publication. Only queue replacement is claimed.
+squidfunk/mkdocs-material	Master pushes build site and deploy a Pages artifact.	An earlier conditional install and service behavior affect the result.
+badges/shields	Master pushes build api-docs and publish to gh-pages.	An earlier local setup action and any branch conflict handling remain opaque.
+zloirock/core-js	The final job combines artifacts from multiple branches and publishes pages.	An aggregate of branch inputs need not correspond to one push. Count only the unguarded invocation.
+rancher/rancher	The chart job waits on push-images. Its group depends only on repository and ref name. It disables cancellation of the running job.	Only queue replacement is claimed. The downstream publishing action and release naming are outside this model.
+tree-sitter/tree-sitter	Matching master pushes build docs/book and submit a Pages artifact.	Requires qualifying changes under docs.
+apify/crawlee	The master job submits website/build to Pages after a docs build.	The build command and later cache invalidation have separate effects.
+ranaroussi/yfinance	Main pushes build Sphinx output and publish it under docs on the documentation branch.	Other manual runs and branch protections are outside scope.
+git-tips/tips	Master pushes build and publish docs/_book using the branch publishing action.	The target branch is an action default.
+mdx-js/mdx	Main pushes build public and submit it from the Website environment.	Environment rules can delay or block a run.
+knadh/listmonk	Qualifying master pushes assemble docs/publish and publish to gh-pages.	The path filter and generated content matter.
+zxwk1998/vue-admin-better	The job builds dist and publishes it to gh-pages on master or main.	Only the recorded default branch was modeled.
+golangci/golangci-lint	Main pushes publish docs/public using force_orphan.	No claim is made about protected branches or accepted pushes.
+chidiwilliams/buzz	The main job publishes docs/build with the branch publishing action.	The destination uses action defaults.
+youzan/vant-weapp	Matching dev pushes publish site-dist to the vant-weapp subdirectory on gh-pages.	The checkout uses the moving dev ref. An earlier run may build later content.
+runacapital/awesome-oss-alternatives	Main pushes generate and publish website/build.	The destination uses action defaults.
+docker-mailserver/docker-mailserver	Qualifying master pushes publish docs/site to the default edge destination.	Tag-specific versioning and follow-up jobs are excluded.

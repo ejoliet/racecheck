@@ -1,0 +1,9 @@
+Package {
+    name: "racecheck"
+    version: "0.1.0"
+    entry: "racecheck.main"
+    deps: [
+        Dep { name: "verify" }
+        Dep { name: "yaml" }
+    ]
+}

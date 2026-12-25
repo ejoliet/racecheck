@@ -1,0 +1,144 @@
+namespace racecheck
+
+@derive(std.Json)
+priv struct Site {
+    job: str
+    action: str
+    step: u64
+    gate: str
+    needs: bool
+    conditional: bool
+    model: Report
+}
+
+@derive(std.Json)
+priv struct Scan {
+    path: str
+    status: str = "unknown"
+    error_line: u64 = 0
+    trigger: str = "unknown"
+    workflow_gate: bool = false
+    sites: Vec<Site> = []
+}
+
+priv fn value(d: yaml.Doc, node: yaml.NodeId, field: str) -> str {
+    let .Some(v) = d.get(node, field) else { return "" }
+    d.as_str(v).unwrap_or("")
+}
+
+priv fn has(d: yaml.Doc, node: yaml.NodeId, field: str) -> bool {
+    d.get(node, field).is_some()
+}
+
+// Limit the analysis to pushes to the specified branch. Complex patterns
+// require review. Path filters are conditional on qualifying changes.
+priv fn push_kind(d: yaml.Doc, root: yaml.NodeId, branch: str) -> str {
+    let .Some(on) = d.get(root, "on") else { return "unknown" }
+    if d.kind(on) is .Scalar {
+        return if d.as_str(on).unwrap_or("") == "push" { "yes" } else { "no" }
+    }
+    if d.kind(on) is .Seq {
+        for i in 0..d.child_count(on) {
+            if d.at(on, i) is .Some(x) && d.as_str(x).unwrap_or("") == "push" { return "yes" }
+        }
+        return "no"
+    }
+    if !(d.kind(on) is .Map) { return "unknown" }
+    let .Some(p) = d.get(on, "push") else { return "no" }
+    if d.is_null(p) { return "yes" }
+    if !(d.kind(p) is .Map) || has(d,p,"branches-ignore") { return "unknown" }
+    if d.get(p, "branches") is .Some(bs) {
+        if !(d.kind(bs) is .Seq) { return "unknown" }
+        let matched = false
+        let pattern = false
+        for i in 0..d.child_count(bs) {
+            let .Some(b) = d.at(bs,i) else { return "unknown" }
+            let name = d.as_str(b).unwrap_or("")
+            if name.is_empty() || name.contains("!") { return "unknown" }
+            if name.contains("*") || name.contains("?") || name.contains("[") ||
+                name.contains("+") || name.contains("\\") { pattern = true }
+            if name == branch { matched = true }
+        }
+        if !matched { return if pattern { "unknown" } else { "no" } }
+    } else if has(d,p,"tags") || has(d,p,"tags-ignore") {
+        return "no"
+    }
+    if has(d,p,"paths") || has(d,p,"paths-ignore") { return "paths" }
+    "yes"
+}
+
+priv fn job_gate(d: yaml.Doc, job: yaml.NodeId) -> str {
+    let .Some(g) = d.get(job, "concurrency") else { return "parallel" }
+    let key = if d.kind(g) is .Map { value(d,g,"group") } else { d.as_str(g).unwrap_or("") }
+    // Same repository and same branch across all three pushes.
+    let constant = key.replace(r"${{ github.repository }}","repo")
+    let by_ref = constant.replace(r"${{ github.ref }}","ref")
+    let by_branch = by_ref.replace(r"${{ github.ref_name }}","branch")
+    if key.is_empty() || by_branch.contains("$") { return "unknown" }
+    let cancel = std.text.lower(value(d,g,"cancel-in-progress"))
+    let queue = value(d,g,"queue")
+    if cancel == "true" && (queue == "" || queue == "single") { return "cancel" }
+    if cancel != "" && cancel != "false" { return "unknown" }
+    if queue == "max" { return "max" }
+    if queue == "" || queue == "single" { return "single" }
+    "unknown"
+}
+
+priv fn pages_action(uses: str) -> str {
+    let pieces = uses.split("@")
+    if pieces.len() != 2 || pieces[1].is_empty() { return "" }
+    let key = std.text.ascii_lower_str(pieces[0])
+    if key == "actions/deploy-pages" || key == "peaceiris/actions-gh-pages" ||
+        key == "jamesives/github-pages-deploy-action" { return key }
+    ""
+}
+
+priv fn inspect_job(d: yaml.Doc, job: yaml.NodeId, name: str, mut r: Scan) {
+    // A queued dependent job can lose the newest run even if it isn't a publisher.
+    if has(d,job,"needs") && has(d,job,"concurrency") {
+        let gate = job_gate(d,job)
+        let conditional = has(d,job,"if") || has(d,job,"strategy")
+        let eligible = (r.trigger == "yes" || r.trigger == "paths") &&
+            !r.workflow_gate && !conditional
+        let policy = if eligible { gate.clone() } else { "unmodeled" }
+        r.sites.push(Site { job: name.clone(), action: "dependent-job", step: 0,
+                            gate, needs: true, conditional, model: solve(policy) })
+    }
+    let .Some(steps) = d.get(job,"steps") else { return }
+    for i in 0..d.child_count(steps) {
+        let .Some(step) = d.at(steps,i) else { continue }
+        let action = pages_action(value(d,step,"uses"))
+        if action.is_empty() { continue }
+        let gate = job_gate(d,job)
+        let needs = has(d,job,"needs")
+        let conditional = has(d,job,"if") || has(d,step,"if") || has(d,job,"strategy")
+        let eligible = (r.trigger == "yes" || r.trigger == "paths") && !r.workflow_gate &&
+            !conditional && (needs || gate == "parallel")
+        let policy = if eligible { gate.clone() } else { "unmodeled" }
+        r.sites.push(Site { job: name.clone(), action, step: i + 1, gate,
+                            needs, conditional, model: solve(policy) })
+    }
+}
+
+priv fn scan(path: str, source: str, branch: str) -> Scan {
+    let r = Scan { path: path.clone() }
+    let d = yaml.parse(source) catch {
+        yaml.Error { line, .. } => {
+            r.status = "parse-error"
+            r.error_line = line
+            return r
+        }
+    }
+    let .Some(root) = d.root_id() else { return r }
+    let .Some(jobs) = d.get(root,"jobs") else { return r }
+    if !(d.kind(jobs) is .Map) { return r }
+    r.status = "parsed"
+    r.trigger = push_kind(d, root, branch)
+    r.workflow_gate = has(d,root,"concurrency")
+    for i in 0..d.pair_count(jobs) {
+        let .Some(key) = d.at(jobs,2*i) else { continue }
+        let .Some(job) = d.at(jobs,2*i+1) else { continue }
+        inspect_job(d,job,d.as_str(key).unwrap_or("?"),mut r)
+    }
+    r
+}

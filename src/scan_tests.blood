@@ -1,0 +1,76 @@
+namespace racecheck
+
+test "enumerates histories and replays the shortest single-slot loss" {
+    let r = solve("single")
+    assert r.schedules == 30
+    assert r.stale == 20
+    assert r.canceled_newest == 2
+    assert r.verdict == "counterexample"
+    assert r.trace.len() == 5
+}
+
+test "a longer queue preserves candidates but not order of pushes" {
+    let r = solve("max")
+    assert r.schedules == 30
+    assert r.stale == 20
+    assert r.canceled_newest == 0
+    assert r.verdict == "counterexample"
+}
+
+test "an atomic promotion rule with no skipped jobs ends on C" {
+    let r = solve("guarded-max")
+    assert r.stale == 0
+    assert r.verdict == "proved-in-model"
+}
+
+test "parallel and ideal preemption are different models" {
+    let p = solve("parallel")
+    let c = solve("cancel")
+    assert p.schedules == 90 && p.stale == 60
+    assert c.schedules == 24 && c.stale == 16
+    assert c.canceled_newest == 8
+}
+
+priv fn sample(trigger: str, extra: str, job: str) -> Scan {
+    let src = "on: $trigger\n$extra\njobs:\n  site:\n    $job\n    steps:\n      - uses: actions/deploy-pages@v4\n"
+    scan("fixture",src,"main")
+}
+
+test "recognizes list and mapping triggers and filters tags" {
+    let r = sample("[push, workflow_dispatch]", "", "runs-on: linux")
+    assert r.sites.len() == 1 && r.sites[0].model.policy == "parallel"
+    assert sample("{push: {tags: ['v*']}}","","").trigger == "no"
+    assert sample("{push: {branches: [other]}}","","").trigger == "no"
+    assert sample("{push: {branches: ['*']}}","","").trigger == "unknown"
+    assert sample("{push: {paths: ['docs/**']}}","","").trigger == "paths"
+}
+
+test "leaves workflow gates, conditions and dynamic groups unmodeled" {
+    assert sample("push","concurrency: site","").sites[0].model.verdict == "unknown"
+    assert sample("push","","if: false").sites[0].model.verdict == "unknown"
+    assert sample("push","","concurrency: 'a$$b'").sites[0].model.verdict == "unknown"
+}
+
+test "recognizes a shared literal job gate and dependent publisher" {
+    let r = sample("push","","needs: build\n    concurrency: {group: site, queue: max}")
+    assert r.sites.len() == 2
+    assert r.sites[0].action == "dependent-job"
+    assert r.sites[1].model.policy == "max"
+}
+
+test "rejects unparseable input and ignores textual mentions" {
+    assert scan("x","jobs: [","main").status != "parsed"
+    let x = scan("x","on: push\njobs: {job: {steps: [{run: 'echo actions/deploy-pages@v4'}]}}","main")
+    assert x.sites.is_empty()
+}
+
+test "unsupported combinations are not treated as safe" {
+    let r = sample("push","","needs: build\n    concurrency: {group: pages, queue: max, cancel-in-progress: true}")
+    assert r.sites[1].model.verdict == "unknown"
+}
+
+test "exact branch alongside other positive patterns and fixed ref group" {
+    let r = sample("{push: {branches: [main, 'v*']}}","","needs: build\n    concurrency: 'site-$${{ github.ref_name }}'")
+    assert r.sites[0].model.policy == "single"
+    assert sample("{push: {branches: [main, '!main']}}","","").trigger == "unknown"
+}

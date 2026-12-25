@@ -1,0 +1,5 @@
+* text=auto eol=lf
+pkg/** linguist-vendored
+results/** linguist-generated
+study/snapshot/** linguist-generated
+RaceCheck.html linguist-generated
